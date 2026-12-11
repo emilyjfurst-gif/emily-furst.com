@@ -802,7 +802,8 @@ h1{isolation:isolate}h1 .ghost{position:absolute;inset:0;z-index:-1;color:var(--
 .mon-top{display:flex;justify-content:space-between;gap:1rem;font-size:.9rem;opacity:.85}
 .tc{font-variant-numeric:tabular-nums;color:var(--pink);font-weight:600}
 .mon h3{white-space:pre-line;margin:.35rem 0 .1rem;font-size:clamp(1.25rem,2.8vw,1.75rem);line-height:1.1;font-weight:800;letter-spacing:-.02em}
-.mon p{margin:0;font-size:1.0625rem;font-weight:400;line-height:1.6}.mon a{color:var(--pink);font-weight:600}
+.mon p{margin:0;font-size:1.0625rem;font-weight:400;line-height:1.6;overflow:hidden}
+.seps{display:flex;flex-wrap:wrap;margin-left:-.9em}.seps>span::before{content:"·";display:inline-block;width:.9em;text-align:center}.mon a{color:var(--pink);font-weight:600}
 .seq{display:flex;padding:.55rem .75rem 0;border-bottom:1.5px solid var(--line)}
 .seqtab{font-size:.8rem;font-weight:700;letter-spacing:.01em;color:var(--ink);background:var(--sky);border:1.5px solid var(--line);border-top:2px solid var(--pink);border-bottom:0;border-radius:6px 6px 0 0;padding:.3rem .85rem .35rem;margin-bottom:-1.5px;font-variant-numeric:tabular-nums}
 .body{display:grid;grid-template-columns:4.6rem 1fr;padding:.6rem .75rem .9rem 0}
@@ -1145,7 +1146,6 @@ var heads=[],lanes=TRACKS.map(function(t,i){
 $('labels').style.gridTemplateRows=$('area').style.gridTemplateRows=rows;
 CREDITS.forEach(function(c,i){c.i=i;c.start=c.at;c.min=c.len;last[c.track]=Math.max(last[c.track],c.at+c.len)});
 function pct(m){return (m/TOTAL*100)+'%'}
-function when(c){return c.year===''?'':' · '+(typeof c.year==='number'?'Released '+c.year:c.year)}
 // A YouTube or Vimeo link turned into its player (Vimeo's private-link hash rides along as h=)
 function embed(u){var y=u.match(/(?:youtu\.be\/|v=)([\w-]{11})/),v=u.match(/vimeo\.com\/(\d+)(?:\/(\w+))?/);
   return y?'https://www.youtube-nocookie.com/embed/'+y[1]+'?autoplay=1&rel=0&playsinline=1':'https://player.vimeo.com/video/'+v[1]+'?autoplay=1'+(v[2]?'&h='+v[2]:'')}
@@ -1155,6 +1155,9 @@ function embed(u){var y=u.match(/(?:youtu\.be\/|v=)([\w-]{11})/),v=u.match(/vime
 function roleKind(r,c){return /assistant/i.test(r)?'r-ae':/colorist/i.test(r)?'r-color':/editor/i.test(r)?'r-edit':/writer|director/i.test(r)?'r-own':{short:'r-edit',doc:'r-ae',own:'r-own'}[TRACKS[c.track].kind]}
 function roleTags(c){if(!c.role)return '';
   return c.role.split(' / ').map(function(r){return '<span class="role '+roleKind(r,c)+'">'+esc(r)+'</span>'}).join('')}
+// Monitor lines: each part stays whole and lines break only between parts; the "·" that would
+// start a wrapped line is clipped (see .seps), so phones never show a dangling separator
+function seps(parts){return '<span class="seps">'+parts.filter(Boolean).map(function(x){return '<span>'+esc(x)+'</span>'}).join('')+'</span>'}
 function esc(x){return String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
 function panel(c){
   var pic=c.poster?'<img class="poster" src="'+esc(c.poster)+'" alt="Poster for '+esc(c.title)+'" loading="lazy">':'';
@@ -1227,8 +1230,8 @@ function render(){var t=headP*TOTAL,c=hov>=0?CREDITS[hov]:sel>=0&&covers(CREDITS
   heads.forEach(function(h,i){h.classList.toggle('on',!!c&&c.track===i)});
   CREDITS.forEach(function(x){x.el.classList.toggle('on',x===c)});
   if(c){art(c);$('mtag').textContent=TRACKS[c.track].tag;$('mt').textContent=c.monTitle||c.title;
-    $('mm').textContent=(c.role||'')+(c.role?when(c):String(c.year||''));
-    $('mx').textContent=c.note}
+    var st=typeof c.year==='number'?'Released '+c.year:String(c.year||'');
+    $('mm').innerHTML=seps([c.role,st]);$('mx').innerHTML=seps(c.note.split(' · '))}
   else{var after=t>=NOW;art(null);$('mtag').textContent='Record Monitor';$('mm').textContent='';
     $('mt').textContent=after?'Your next project?':'Between projects';
     $('mx').innerHTML=after?'Got a project that needs one? <a href="mailto:emilyj.furst@gmail.com">Say hello</a>':''}
@@ -1282,8 +1285,8 @@ area.addEventListener('pointerleave',function(e){if(!down){hov=-1;render()}});
 addEventListener('keydown',function(e){var k=e.key.toLowerCase();if(e.metaKey||e.ctrlKey||e.altKey||/^(INPUT|TEXTAREA)$/.test(e.target.tagName))return;
   if(k==='='||k==='+'){setZoom(Z*1.5);return}if(k==='-'||k==='_'){setZoom(Z/1.5);return}if(k==='\\'){setZoom(1);return}if(k!=='j'&&k!=='l')return;
   var n=ORDER.indexOf(active);pick(ORDER[(Math.max(n,0)+(k==='l'?1:ORDER.length-1))%ORDER.length])});
-// Open on a Netflix credit
-pick(Math.max(0,CREDITS.findIndex(function(c){return /^Pop Star Academy/.test(c.title)})));
+// Open on the Sundance selection
+pick(Math.max(0,CREDITS.findIndex(function(c){return /^A Man's World/.test(c.title)})));
 // Full-size stills are only needed in the monitor: fetch them once someone starts using the timeline
 function warm(){CREDITS.forEach(function(c){if(c.still)new Image().src=c.still});warm=function(){}}
 ['pointerenter','touchstart','focusin'].forEach(function(n){document.querySelector('.nle').addEventListener(n,function(){warm()},{once:true,passive:true})});
