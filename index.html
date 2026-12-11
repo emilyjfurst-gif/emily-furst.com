@@ -1148,10 +1148,12 @@ function when(c){return c.year===''?'':' · '+(typeof c.year==='number'?'Release
 // A YouTube or Vimeo link turned into its player (Vimeo's private-link hash rides along as h=)
 function embed(u){var y=u.match(/(?:youtu\.be\/|v=)([\w-]{11})/),v=u.match(/vimeo\.com\/(\d+)(?:\/(\w+))?/);
   return y?'https://www.youtube-nocookie.com/embed/'+y[1]+'?autoplay=1&rel=0&playsinline=1':'https://player.vimeo.com/video/'+v[1]+'?autoplay=1'+(v[2]?'&h='+v[2]:'')}
-// Role tags on a credit row: a split role ("Additional Editor / Assistant Editor") gets one tag per role,
-// colored like the editor (pink) and assistant editor (blue) credits
-function roleTags(c){if(!c.role)return '';var parts=c.role.split(' / ');
-  return parts.map(function(r){var k=parts.length<2?TRACKS[c.track].kind:/assistant/i.test(r)?'doc':'short';return '<span class="role '+k+'">'+esc(r)+'</span>'}).join('')}
+// Role tags on a credit row are colored by the role: pink for editing, blue for assistant editing,
+// green for color, grey for writing and directing (anything else falls back to its track's color).
+// A split role ("Additional Editor / Assistant Editor") gets one tag per role.
+function roleKind(r,c){return /assistant/i.test(r)?'doc':/colorist/i.test(r)?'color':/editor/i.test(r)?'short':/writer|director/i.test(r)?'own':TRACKS[c.track].kind}
+function roleTags(c){if(!c.role)return '';
+  return c.role.split(' / ').map(function(r){return '<span class="role '+roleKind(r,c)+'">'+esc(r)+'</span>'}).join('')}
 function esc(x){return String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
 function panel(c){
   var pic=c.poster?'<img class="poster" src="'+esc(c.poster)+'" alt="Poster for '+esc(c.title)+'" loading="lazy">':'';
